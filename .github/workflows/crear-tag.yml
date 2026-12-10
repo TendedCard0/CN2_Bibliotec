@@ -2,7 +2,7 @@ name: "Crear tag desde PR y desplegar"
 
 # Cuando se hace merge de un pull request a dev, toma la versión vX.Y.Z del título
 # del PR (por ejemplo "v1.4.5 Cambios en lectores"), crea ese tag sobre el commit
-# del merge y lanza el workflow de despliegue (Docker Hub y Jenkins).
+# del merge y lanza docker-deploy.yml, que avisa a Jenkins para construir, subir a Docker Hub y hacer rollout en Kubernetes.
 on:
   pull_request:
     types: [closed]
@@ -47,7 +47,7 @@ jobs:
           git tag -a "${{ steps.ver.outputs.version }}" -m "${{ github.event.pull_request.title }}"
           git push origin "${{ steps.ver.outputs.version }}"
 
-      - name: Lanzar el despliegue
+      - name: Lanzar el despliegue (webhook a Jenkins)
         if: steps.ver.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
