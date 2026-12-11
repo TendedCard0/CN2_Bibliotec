@@ -3,7 +3,7 @@ name: "CI/CD BiblioTech: Jenkins (Docker Hub + Kubernetes)"
 # Al publicar un tag vX.Y.Z (lo crea crear-tag.yml al hacer merge de un PR a dev),
 # manda un webhook a Jenkins. Jenkins construye tendedcard/cn2-bibliotec, la sube a
 # Docker Hub con el tag y como latest (job CN2-bibliotec-build-push) y luego hace el
-# rollout del deployment app-bibliotec en Kubernetes (job teast kubectl, que lanza CN2-bibliotec-build-push al terminar).
+# rollout del deployment app-bibliotec en Kubernetes (job teast kubectl, lanzado por CN2-bibliotec-build-push).
 on:
   push:
     tags:
