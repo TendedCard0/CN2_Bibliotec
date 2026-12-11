@@ -1,33 +1,29 @@
-name: "CI/CD BiblioTech: Docker Hub"
+name: "CI/CD BiblioTech: Jenkins (Docker Hub + Kubernetes)"
 
-# Al publicar un tag v*, construye la imagen tendedcard/cn2-bibliotec y la sube a Docker Hub con su tag y como latest
+# Al publicar un tag vX.Y.Z (lo crea crear-tag.yml al hacer merge de un PR a dev),
+# manda un webhook a Jenkins. Jenkins construye tendedcard/cn2-bibliotec, la sube a
+# Docker Hub con el tag y como latest (job CN2-bibliotec-build-push) y luego hace el
+# rollout del deployment app-bibliotec en Kubernetes (job teast kubectl, lanzado por CN2-bibliotec-build-push).
 on:
   push:
     tags:
       - "v*"
   workflow_dispatch:
 
-env:
-  IMAGE: tendedcard/cn2-bibliotec
-
 jobs:
-  build-push-deploy:
+  jenkins:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Validar versión
+        run: |
+          if ! echo "${{ github.ref_name }}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Este workflow se corre sobre un tag vX.Y.Z (ref actual: ${{ github.ref_name }})"; exit 1
+          fi
 
-      - name: Login en Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Construir y subir imagen (tag y latest)
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: |
-            ${{ env.IMAGE }}:${{ github.ref_name }}
-            ${{ env.IMAGE }}:latest
+      - name: Webhook a Jenkins (build, push a Docker Hub y rollout en Kubernetes)
+        run: |
+          curl --fail-with-body -sS -X POST \
+            --user "${{ secrets.JENKINS_USER }}:${{ secrets.JENKINS_API_TOKEN }}" \
+            --data-urlencode "VERSION=${{ github.ref_name }}" \
+            "${{ secrets.JENKINS_URL }}/job/CN2-bibliotec-build-push/buildWithParameters"
+          echo "Jenkins recibió la versión ${{ github.ref_name }}"
